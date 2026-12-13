@@ -145,6 +145,10 @@ It does **not** cover third-party components, which keep their own licences (det
 
 The shim contains no VIIPER code (`viiper.h` is an independent implementation of its documented TCP API), so it is not a GPL derivative.
 
+## AI Disclosure
+
+This project was created with the assistance of AI.
+
 ## Credits
 
 * [GlovePIE](https://github.com/GlovePIEPreservation/GlovePIE) by Carl Kenner, preserved by the GlovePIE Preservation project
