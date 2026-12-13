@@ -1,0 +1,255 @@
+// SPDX-License-Identifier: MIT
+// keyboard_mouse_pad.PIE - keyboard + mouse -> virtual gamepad, for vJoy, ViGEm (Xbox 360 / DualShock 4) and VIIPER
+//
+// ONE script for every output. Which driver receives it is chosen in morejoy.ini, never in this file:
+//   vJoy device          [Devices] PPJoy1=1
+//   Xbox 360 via ViGEm   [Devices] PPJoy1=x360    [Pad] Backend=vigem
+//   DualShock 4 (ViGEm)  [Devices] PPJoy1=ds4     [Pad] Backend=vigem
+//   Xbox 360 via VIIPER  [Devices] PPJoy1=x360    [Pad] Backend=viiper   (VIIPER server must already be running)
+//   DualShock 4 (VIIPER) [Devices] PPJoy1=ds4     [Pad] Backend=viiper
+//   several at once      [Devices] PPJoy1=1+x360  (vJoy AND a pad from this one script)
+// Uses the shipped morejoy.ini unchanged. Restart GlovePIE after editing the ini.
+// vJoy needs a device with 9 axes, 32 buttons and one POV hat enabled in vJoyConf.
+//
+// AXES   (Analog = GlovePIE number; vJoy axis; pad)
+//   1 X    2 Y     WASD                left stick, eased; hold Left Alt to walk (half deflection)
+//   3 RX   4 RY    IJKL                right stick, eased (mouse movement is NOT mapped)
+//   5 RZ           Left mouse          right trigger (RT / R2), rests at -1
+//   6 SL0          Right mouse         left trigger  (LT / L2), rests at -1
+//   7 SL1          Z / X               lean, springs back to centre                (vJoy only)
+//   8 Z            Page Up / Page Down lever that HOLDS its position; both = centre (vJoy only)
+//   9 WHEEL        mouse wheel         10% per notch; Delete = centre              (vJoy only)
+//   Axes 7-9 have no gamepad equivalent: ViGEm / VIIPER pads ignore them, so they cost nothing there.
+//
+// BUTTONS   (Digital N = vJoy button N; for a pad the first 14 follow [PadButtons])
+//   1 Space = A / Cross      2 C = B / Circle      3 R = X / Square      4 F = Y / Triangle
+//   5 Q = LB / L1            6 E = RB / R1         7 Tab = Back / Share  8 Escape = Start / Options
+//   9 Left Shift = L3        10 Middle mouse = R3
+//   11-14 d-pad buttons (arrow keys) - only sent when var.dpadbtn = 1, see below
+//   15 Left mouse   16 Right mouse   17 Mouse X1   18 Mouse X2   19 Wheel up   20 Wheel down (held ~80 ms)
+//   21 Left Ctrl  22 Enter  23 V  24 G  25 Home  26 Insert  27 H  28 T  29 F1  30 F2  31 F3  32 F4
+//   Buttons 15-32 are plain vJoy buttons; a pad ignores them, except two you can switch on in morejoy.ini:
+//     [PadButtons] Digital25=GUIDE        Home = Guide / PS button
+//     [PadButtons] Digital26=TOUCHPAD     Insert = DualShock 4 touchpad click
+// HAT / D-PAD   Arrow keys = Digital33..36 (Up, Right, Down, Left)
+//   vJoy: the POV hat.  Pad: the d-pad, as long as [ViGEm] Hat=1 (the shipped default; it applies to VIIPER too).
+//   If you set Hat=0, set var.dpadbtn = 1 below so the arrows also drive Digital11..14 (the pad's d-pad buttons).
+//   Leave it 0 for vJoy, so buttons 11-14 stay free instead of mirroring the hat.
+//
+// Notes
+//  * GlovePIE reads input; it does not swallow it. Keys and mouse buttons still reach the focused window.
+//    Only mouse BUTTONS and the wheel are used; mouse movement is deliberately left unmapped.
+//  * Games usually prefer the pad over the keyboard once they see it; some switch prompts automatically.
+//  * Stick Y: write up = negative, as for vJoy. The shim flips it for Xbox pads ([ViGEm] InvertY=1); a DualShock 4
+//    never needs it (VIIPER DS4 only: [VIIPER] DS4InvertY). Do not flip it in this script.
+//  * Write BOTH trigger axes (this script does). A trigger axis a script never writes sits at PPJoy's centre,
+//    which a pad sees as half pulled.
+//  * Every assignment that changes state sits inside an IF on purpose: GlovePIE only re-applies a plain
+//    assignment when its expression changes. Do not move lines out of the "if var.init = 1" block.
+//  * Tuning values assume the 100 frames per second set below.
+
+// ---- tuning ----
+GlovePIE.FrameRate = 100Hz   // fixes the per-frame speeds below
+var.ease    = 0.18    // stick easing, 0..1, higher = snappier
+var.walk    = 0.5     // left stick limit while Left Alt is held
+var.tease   = 0.35    // trigger easing (mouse buttons)
+var.lease   = 0.25    // lean easing (Z / X)
+var.zrate   = 0.015   // Z lever speed per frame (~1.5 s end to end)
+var.wstep   = 0.1     // WHEEL change per mouse-wheel notch
+var.hold    = 8       // frames a wheel-up / wheel-down button stays pressed
+var.dpadbtn = 0       // 1 = arrows ALSO drive Digital11..14 (only needed for a pad with [ViGEm] Hat=0)
+
+// ---- one-time start state ----
+if var.init = 0 then
+  var.lx = 0
+  var.ly = 0
+  var.krx = 0
+  var.kry = 0
+  var.rt = -1
+  var.lt = -1
+  var.lean = 0
+  var.zl = 0
+  var.wheel = 0
+  var.wuh = 0
+  var.wdh = 0
+  var.del = 0
+  var.init = 1
+endif
+
+if var.init = 1 then
+
+  // ===== left stick: WASD =====
+  if Keyboard.D and not Keyboard.A then
+    var.tlx = 1
+  elseif Keyboard.A and not Keyboard.D then
+    var.tlx = -1
+  else
+    var.tlx = 0
+  endif
+  if Keyboard.S and not Keyboard.W then
+    var.tly = 1
+  elseif Keyboard.W and not Keyboard.S then
+    var.tly = -1
+  else
+    var.tly = 0
+  endif
+  if Keyboard.LeftAlt then
+    var.tlx = var.tlx * var.walk
+    var.tly = var.tly * var.walk
+  endif
+  var.lx = var.lx + (var.tlx - var.lx) * var.ease
+  var.ly = var.ly + (var.tly - var.ly) * var.ease
+  if var.tlx = 0 and abs(var.lx) < 0.02 then
+    var.lx = 0
+  endif
+  if var.tly = 0 and abs(var.ly) < 0.02 then
+    var.ly = 0
+  endif
+
+  // ===== right stick: IJKL =====
+  if Keyboard.L and not Keyboard.J then
+    var.tkx = 1
+  elseif Keyboard.J and not Keyboard.L then
+    var.tkx = -1
+  else
+    var.tkx = 0
+  endif
+  if Keyboard.K and not Keyboard.I then
+    var.tky = 1
+  elseif Keyboard.I and not Keyboard.K then
+    var.tky = -1
+  else
+    var.tky = 0
+  endif
+  var.krx = var.krx + (var.tkx - var.krx) * var.ease
+  var.kry = var.kry + (var.tky - var.kry) * var.ease
+  if var.tkx = 0 and abs(var.krx) < 0.02 then
+    var.krx = 0
+  endif
+  if var.tky = 0 and abs(var.kry) < 0.02 then
+    var.kry = 0
+  endif
+
+  var.rx = var.krx
+  var.ry = var.kry
+
+  // ===== triggers: mouse buttons, rest at -1 =====
+  if Mouse.LeftButton then
+    var.trt = 1
+  else
+    var.trt = -1
+  endif
+  if Mouse.RightButton then
+    var.tlt = 1
+  else
+    var.tlt = -1
+  endif
+  var.rt = var.rt + (var.trt - var.rt) * var.tease
+  var.lt = var.lt + (var.tlt - var.lt) * var.tease
+  if abs(var.rt - var.trt) < 0.01 then
+    var.rt = var.trt
+  endif
+  if abs(var.lt - var.tlt) < 0.01 then
+    var.lt = var.tlt
+  endif
+
+  // ===== lean (SL1): Z / X, springs to centre =====
+  if Keyboard.X and not Keyboard.Z then
+    var.tlean = 1
+  elseif Keyboard.Z and not Keyboard.X then
+    var.tlean = -1
+  else
+    var.tlean = 0
+  endif
+  var.lean = var.lean + (var.tlean - var.lean) * var.lease
+  if var.tlean = 0 and abs(var.lean) < 0.02 then
+    var.lean = 0
+  endif
+
+  // ===== Z lever: Page Up / Page Down, holds its value =====
+  if Keyboard.PageUp and Keyboard.PageDown then
+    var.zl = 0
+  elseif Keyboard.PageUp then
+    var.zl = var.zl + var.zrate
+  elseif Keyboard.PageDown then
+    var.zl = var.zl - var.zrate
+  endif
+  var.zl = EnsureRange(var.zl, -1, 1)
+
+  // ===== WHEEL: mouse wheel notches, Delete centres =====
+  if Mouse.WheelUp then
+    var.wheel = var.wheel + var.wstep
+    var.wuh = var.hold
+  endif
+  if Mouse.WheelDown then
+    var.wheel = var.wheel - var.wstep
+    var.wdh = var.hold
+  endif
+  if Keyboard.Delete and not var.del then
+    var.wheel = 0
+  endif
+  var.del = Keyboard.Delete
+  var.wheel = EnsureRange(var.wheel, -1, 1)
+  if var.wuh > 0 then
+    var.wuh = var.wuh - 1
+  endif
+  if var.wdh > 0 then
+    var.wdh = var.wdh - 1
+  endif
+
+  // ===== axes out =====
+  ppjoy1.Analog1 = var.lx
+  ppjoy1.Analog2 = var.ly
+  ppjoy1.Analog3 = var.rx
+  ppjoy1.Analog4 = var.ry
+  ppjoy1.Analog5 = var.rt
+  ppjoy1.Analog6 = var.lt
+  ppjoy1.Analog7 = var.lean
+  ppjoy1.Analog8 = var.zl
+  ppjoy1.Analog9 = var.wheel
+
+  // ===== buttons out: 1-14 = gamepad layout =====
+  ppjoy1.Digital1  = Keyboard.Space
+  ppjoy1.Digital2  = Keyboard.C
+  ppjoy1.Digital3  = Keyboard.R
+  ppjoy1.Digital4  = Keyboard.F
+  ppjoy1.Digital5  = Keyboard.Q
+  ppjoy1.Digital6  = Keyboard.E
+  ppjoy1.Digital7  = Keyboard.Tab
+  ppjoy1.Digital8  = Keyboard.Escape
+  ppjoy1.Digital9  = Keyboard.LeftShift
+  ppjoy1.Digital10 = Mouse.MiddleButton
+  ppjoy1.Digital11 = Keyboard.Up and var.dpadbtn
+  ppjoy1.Digital12 = Keyboard.Right and var.dpadbtn
+  ppjoy1.Digital13 = Keyboard.Down and var.dpadbtn
+  ppjoy1.Digital14 = Keyboard.Left and var.dpadbtn
+
+  // ===== buttons out: 15-32 = extra vJoy buttons (25 / 26 can be mapped to GUIDE / TOUCHPAD in the ini) =====
+  ppjoy1.Digital15 = Mouse.LeftButton
+  ppjoy1.Digital16 = Mouse.RightButton
+  ppjoy1.Digital17 = Mouse.XButton1
+  ppjoy1.Digital18 = Mouse.XButton2
+  ppjoy1.Digital19 = var.wuh > 0
+  ppjoy1.Digital20 = var.wdh > 0
+  ppjoy1.Digital21 = Keyboard.LeftCtrl
+  ppjoy1.Digital22 = Keyboard.Enter
+  ppjoy1.Digital23 = Keyboard.V
+  ppjoy1.Digital24 = Keyboard.G
+  ppjoy1.Digital25 = Keyboard.Home
+  ppjoy1.Digital26 = Keyboard.Insert
+  ppjoy1.Digital27 = Keyboard.H
+  ppjoy1.Digital28 = Keyboard.T
+  ppjoy1.Digital29 = Keyboard.F1
+  ppjoy1.Digital30 = Keyboard.F2
+  ppjoy1.Digital31 = Keyboard.F3
+  ppjoy1.Digital32 = Keyboard.F4
+
+  // ===== hat / d-pad: arrow keys =====
+  ppjoy1.Digital33 = Keyboard.Up
+  ppjoy1.Digital34 = Keyboard.Right
+  ppjoy1.Digital35 = Keyboard.Down
+  ppjoy1.Digital36 = Keyboard.Left
+
+  debug = "L " + var.lx + "," + var.ly + "  R " + var.rx + "," + var.ry + "  RT " + var.rt + "  LT " + var.lt + "  lean " + var.lean + "  Z " + var.zl + "  wheel " + var.wheel
+
+endif

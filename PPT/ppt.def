@@ -1,0 +1,6 @@
+LIBRARY PPT
+EXPORTS
+    PPT_Connect=PPT_orig.PPT_Connect
+    PPT_Disconnect=PPT_orig.PPT_Disconnect
+    PPT_GetData=PPT_orig.PPT_GetData
+    PPT_SendData=PPT_orig.PPT_SendData

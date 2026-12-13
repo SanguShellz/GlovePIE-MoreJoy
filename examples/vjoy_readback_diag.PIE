@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MIT
+// vjoy_readback_diag.PIE - finds out which DirectInput joystick follows vJoy X.
+// Run it together with the sweep (put both in one script, or run vjoy_readback_test first, then this
+// one: vJoy keeps its last X only while a script holds the device, so it includes its own sweep).
+if var.dir = 0 then
+  var.dir = 1
+endif
+var.x = var.x + 0.02 * var.dir
+if var.x > 1 then
+  var.x = 1
+  var.dir = -1
+endif
+if var.x < -1 then
+  var.x = -1
+  var.dir = 1
+endif
+vjoy1.Analog1 = var.x
+
+debug = "wrote " + var.x + " | J1 " + Joystick1.X + " | J2 " + Joystick2.X + " | J3 " + Joystick3.X + " | J4 " + Joystick4.X

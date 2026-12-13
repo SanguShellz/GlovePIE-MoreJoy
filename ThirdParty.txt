@@ -1,0 +1,56 @@
+Licensing overview
+==================
+
+MoreJoy's own files are released under the MIT License (see LICENSE): the C source in PPT\, PPT.dll as built from it,
+morejoy.ini / example.morejoy.ini, the example scripts, build scripts, tests and documentation.
+
+That licence does NOT cover anything below. Each component keeps its own licence.
+
+GlovePIE (NOT part of MoreJoy; bundled only in the "Full" release package, unmodified)
+  GlovePIE 0.45/0.46 is Copyright Carl Kenner and has its own licence conditions, stated in its readme.txt
+  ("Copyright" section). Read them before using or redistributing it. They include restrictions on military use
+  and on cheating at online games. https://github.com/GlovePIEPreservation/GlovePIE
+  PPT_orig.dll is GlovePIE's original PPT.dll and falls under the same conditions.
+
+Third-party components
+======================
+
+redist\ViGEmClient.dll  (32-bit, built from source with MinGW-w64 by build_vigemclient.sh)
+  ViGEmClient, https://github.com/nefarius/ViGEmClient, commit b66d02d (2023-09-08)
+  Licence: MIT. Full text below. The official project also builds this DLL ("Release_DLL | x86").
+  Prefer your own build or the official one? Just replace the file.
+
+ViGEmBus (the Windows driver, NOT included, install it separately)
+  https://github.com/nefarius/ViGEmBus  - BSD-3-Clause. The project is retired (end-of-life statement:
+  https://docs.nefarius.at/projects/ViGEm/End-of-Life/) so there will be no further updates; check that the last release suits your Windows version.
+
+VIIPER (NOT included, optional pad backend): https://github.com/Alia5/VIIPER  - server GPL-3.0, client libraries MIT.
+  The shim contains no VIIPER code: PPT\viiper.h is an independent implementation of its documented TCP API, so the shim is
+  not a GPL derivative. VIIPER needs the usbip-win2 driver (https://github.com/vadimgrn/usbip-win2), also installed separately.
+
+vJoy (NOT included): https://sourceforge.net/projects/vjoystick/
+
+----------------------------------------------------------------------------------------------------
+ViGEmClient licence
+----------------------------------------------------------------------------------------------------
+MIT License
+
+Copyright (c) 2018 Benjamin Höglinger-Stelzer
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
