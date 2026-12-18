@@ -1,0 +1,10 @@
+LIBRARY MSRKinectNui
+EXPORTS
+    NuiInitialize
+    NuiShutdown
+    MSR_NUIGetDeviceCount
+    MSR_NuiSetDeviceStatusCallback
+    MSR_NuiGetPropsBlob
+    MSR_NuiGetPropsType
+    MSR_NuiCreateInstanceByIndex
+    MSR_NuiDestroyInstance

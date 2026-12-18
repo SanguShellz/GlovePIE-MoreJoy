@@ -31,5 +31,7 @@ run viiper_adderr x360 viiper srv_adderr novigem novjoy
 run viiper_mirror 1+x360 viiper srv novigem
 run viiper_replug x360 viiper srv_drop novigem novjoy
 rm -rf $T
+# Kinect shim: static ABI check (skipped without a mingw-w64 i686 toolchain)
+bash ./kinect_abi_check.sh || rc=1
 [ $rc = 0 ] && echo "ALL PASSED" || echo "SOME FAILED"
 exit $rc

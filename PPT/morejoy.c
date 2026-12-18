@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /*
- * morejoy.c - GlovePIE MoreJoy v1.0.0: PPJoy -> vJoy / ViGEm / VIIPER shim for GlovePIE 0.45 (PIEFree.exe, 32-bit)
+ * morejoy.c - GlovePIE MoreJoy v1.1.0: PPJoy -> vJoy / ViGEm / VIIPER shim for GlovePIE 0.45 (PIEFree.exe, 32-bit)
  *
  * Built as a proxy for PPT.dll (a DLL GlovePIE imports at startup but that is
  * only needed for parallel-port trackers). When loaded it patches the import
@@ -27,7 +27,7 @@
 #ifndef _CRT_SECURE_NO_WARNINGS
 #define _CRT_SECURE_NO_WARNINGS
 #endif
-#define MOREJOY_VERSION "1.0.0"
+#define MOREJOY_VERSION "1.1.0"
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <stdio.h>

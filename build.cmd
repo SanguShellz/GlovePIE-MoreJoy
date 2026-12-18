@@ -1,6 +1,6 @@
 @echo off
 setlocal
-rem GlovePIE MoreJoy - one-click build of PPT.dll. Double-click it, or run it from any prompt.
+rem GlovePIE MoreJoy - one-click build of PPT.dll and MSRKinectNui.dll. Double-click it, or run it from any prompt.
 rem Needs Visual Studio 2026 (any edition) or "Build Tools for Visual Studio 2026" with the
 rem "Desktop development with C++" workload. It finds MSBuild itself; no special prompt needed.
 
@@ -35,8 +35,10 @@ echo.
 if errorlevel 1 goto :fail
 
 echo.
-echo Build succeeded: %~dp0bin\Release\PPT.dll
-echo Copy it into your GlovePIE folder together with the files from redist\ (see README.md, "Install").
+echo Build succeeded:
+echo   %~dp0bin\Release\PPT.dll              (PPJoy emulation, always needed)
+echo   %~dp0bin\Release\MSRKinectNui.dll     (Kinect SDK 1.8 support, only if you use the Kinect)
+echo Copy them into your GlovePIE folder together with the files from redist\ (see README.md, "Quick start").
 echo.
 pause
 exit /b 0

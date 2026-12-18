@@ -4,12 +4,13 @@ All settings live in `morejoy.ini` next to `PPT.dll`. Restart GlovePIE after edi
 
 ## Overview
 
-* `Log=1` writes `morejoy.log` beside the DLL (first thing to check if nothing moves). If that folder is not
+* `Log=1` writes `morejoy.log` beside the DLL (first thing to check if nothing moves). `MSRKinectNui.dll` (Kinect support) writes to the same log, its lines start with `Kinect:`. If that folder is not
   writable it falls back to `%TEMP%\morejoy.log`. The first lines name the build of `PPT.dll` that loaded.
 * `[Devices]` PPJoyN → what it drives: a vJoy device ID, `x360`, `ds4`, `none`, or a combination with `+`.
 * `[Axes]` `AnalogN` → `X Y Z RX RY RZ SL0 SL1 WHEEL none`.
 * `[Buttons]` `DigitalN` → vJoy button N+1; optional 4-digital POV hat via `PovBase` / `PovMode`.
 * `[ViGEm]`, `[PadAxes]`, `[PadButtons]` → the virtual Xbox 360 / DualShock 4 pad (next section).
+* `[Kinect]` → the Kinect SDK 1.8 shim, `MSRKinectNui.dll` (see [KINECT.md](KINECT.md)).
 
 ## ini reference and presets
 
@@ -21,11 +22,19 @@ its default. Lines starting with `;` are comments if you want to add your own (o
 | Key | Default | Meaning |
 |---|---|---|
 | `Log` | `1` | `1` writes `morejoy.log` next to the ini (startup, device and error info). |
-| `LogRaw` | `0` | `1` (with `Log=1`) also logs every axis / button / hat change. Noisy; for troubleshooting. |
+| `LogRaw` | `0` | `1` (with `Log=1`) also logs every axis / button / hat change, and every Kinect skeleton poll. Noisy; for troubleshooting. |
 | `vJoyDll` | empty | Full path to the 32-bit `vJoyInterface.dll`, only if it is not found automatically. |
 | `ScriptAlias` | `vJoy` | Alias for `ppjoyN` in scripts, so `vjoy1.Analog0 = ...` works as well as `ppjoy1.Analog0 = ...`. GlovePIE's parser has an unused built-in alias ("FakeJoystick"); the shim renames it **in memory** at startup (`PIEFree.exe` on disk is never modified). Letters / digits only, max 12 characters; empty disables it. If `PIEFree.exe` is not the expected build the shim skips this (see the log) and `ppjoy1.` keeps working. Covers assigning to `joyN.*` only; GlovePIE never allowed reading `ppjoyN.*` back (see `ReadAlias`). |
 | `ReadAlias` | `1` | GlovePIE reads a virtual pad through the Joystick object, picked by DirectInput name (`Joystick.PPJoy1.X` matches "PPJoy Virtual joystick 1"). With `1` the shim rewrites those match strings in memory so `Joystick.vJoy.X` / `Joystick.vjoy1.Button1` read the DirectInput devices named `ReadDeviceName`, in Windows' order (`vJoy` / `vJoy1` = first such device, `vJoy2` = second, ...). This is DirectInput order, not the vJoy device ID. A value you just wrote appears one poll later. The selector is `ScriptAlias` (max 5 characters). `0` disables. |
 | `ReadDeviceName` | `vJoy Device` | DirectInput device name that `ReadAlias` looks for. With `Log=1` the log lists the names it saw. |
+
+### `[Kinect]`
+
+Only read by `MSRKinectNui.dll`, the shim that lets GlovePIE use a Kinect through Kinect for Windows SDK 1.8. Logging uses `[General]` `Log` / `LogRaw`.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `DepthStream` | `0` | `1` also opens a 320x240 depth + player-index stream when GlovePIE initialises the Kinect. GlovePIE asks the SDK for depth but never opens a depth stream itself. If skeleton tracking works, leave this at `0`. Try `1` only if the log shows `NuiSkeletonGetNextFrame` returning no data for good. |
 
 ### `[Devices]`
 

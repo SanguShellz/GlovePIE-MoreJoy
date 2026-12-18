@@ -1,7 +1,7 @@
 Licensing overview
 ==================
 
-MoreJoy's own files are released under the MIT License (see LICENSE): the C source in PPT\, PPT.dll as built from it,
+MoreJoy's own files are released under the MIT License (see LICENSE): the C source in PPT\ and Kinect\, PPT.dll and MSRKinectNui.dll as built from it,
 morejoy.ini / example.morejoy.ini, the example scripts, build scripts, tests and documentation.
 
 That licence does NOT cover anything below. Each component keeps its own licence.
@@ -29,6 +29,9 @@ VIIPER (NOT included, optional pad backend): https://github.com/Alia5/VIIPER  - 
   not a GPL derivative. VIIPER needs the usbip-win2 driver (https://github.com/vadimgrn/usbip-win2), also installed separately.
 
 vJoy (NOT included): https://sourceforge.net/projects/vjoystick/
+
+Kinect for Windows SDK 1.8 (NOT included, needed only for Kinect support): Microsoft's runtime, installed separately. Kinect\msrkinectnui.c
+  loads Kinect10.dll at run time and calls it through its public COM interface; it contains no Microsoft SDK code and no SDK headers.
 
 ----------------------------------------------------------------------------------------------------
 ViGEmClient licence
